@@ -43,7 +43,7 @@
                             </div>
                             <div class="form-group full required">
                                 <label for="receiver_address">Complete address</label>
-                                <textarea class="form-control" id="receiver_address" name="receiver_address" placeholder="Street, building, city, postal code" required>{{ old('receiver_address') }}</textarea>
+                                <textarea class="form-control" id="receiver_address" name="receiver_address" placeholder="Street, building, city, postal code" maxlength="500" required>{{ old('receiver_address') }}</textarea>
                             </div>
                         </div>
                     </section>
