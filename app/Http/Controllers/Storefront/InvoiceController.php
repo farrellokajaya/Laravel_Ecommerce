@@ -18,7 +18,7 @@ class InvoiceController extends Controller
         )
             ->where('user_id', Auth::id())
             ->where('payment_status', 'paid')
-            ->with(['product', 'user'])
+            ->with(['product', 'user', 'items'])
             ->orderBy('id')
             ->get();
 
@@ -30,8 +30,11 @@ class InvoiceController extends Controller
             return (float) $order->total_price;
         });
 
+        $lineItems = $orders->flatMap(fn (Order $order) => $order->lineItems());
+
         $pdf = Pdf::loadView('invoices.user', compact(
             'orders',
+            'lineItems',
             'firstOrder',
             'invoiceNumber',
             'total'

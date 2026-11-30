@@ -118,7 +118,7 @@
                                             <span>{{ $order->receiver_phone }}</span>
                                         </div>
                                     </td>
-                                    <td>{{ $order->product?->product_title ?? 'Product unavailable' }}</td>
+                                    <td>{{ implode(', ', array_column($order->lineItems(), 'title')) }}</td>
                                     <td><strong>${{ number_format($lineTotal, 2, '.', ',') }}</strong></td>
                                     <td><span class="status-badge {{ $statusClass }}">{{ $order->status ?? 'pending' }}</span></td>
                                     <td class="text-muted">{{ $order->created_at?->format('M d, Y') }}</td>

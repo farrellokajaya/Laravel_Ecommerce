@@ -8,6 +8,7 @@ use App\Models\Product;
 use App\Models\Category;
 use App\Models\Order;
 use App\Services\ProductImageService;
+use App\Models\OrderItem;
 
 class ProductController extends Controller
 {
@@ -65,7 +66,7 @@ class ProductController extends Controller
     {
         $product = Product::findOrFail($id);
 
-        if (Order::where('product_id', $product->id)->exists()) {
+        if (Order::where('product_id', $product->id)->exists() || OrderItem::where('product_id', $product->id)->exists()) {
             return redirect()
                 ->back()
                 ->with(
@@ -74,11 +75,10 @@ class ProductController extends Controller
                 );
         }
 
+        $product->delete();
         $this->productImageService->delete(
             $product->product_image
         );
-
-        $product->delete();
 
         return redirect()
             ->back()

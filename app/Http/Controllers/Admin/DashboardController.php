@@ -19,7 +19,7 @@ class DashboardController extends Controller
         $lowStockCount = Product::where('product_quantity', '<=', 5)->count();
         $totalRevenue = (float) Order::where('payment_status', 'paid')->sum('total_price');
 
-        $recentOrders = Order::with(['user', 'product'])
+        $recentOrders = Order::with(['user', 'product', 'items'])
             ->latest()
             ->take(6)
             ->get();

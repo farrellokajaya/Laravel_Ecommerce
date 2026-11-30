@@ -20,22 +20,26 @@
                     @php
                         $status = strtolower($order->status ?? 'pending');
                         $paymentStatus = strtolower($order->payment_status ?? 'paid');
-                        $quantity = (int) ($order->quantity ?? 1);
-                        $unitPrice = (float) (($order->unit_price ?? 0) > 0 ? $order->unit_price : ($order->product->product_prices ?? 0));
-                        $lineTotal = (float) (($order->total_price ?? 0) > 0 ? $order->total_price : $unitPrice * $quantity);
+                        $coverProduct = $order->items->first()?->product ?? $order->product;
                     @endphp
                     <article class="order-card">
                         <div class="order-image">
-                            @if($order->product)
-                                <img src="/products/{{ $order->product->product_image }}" alt="{{ $order->product->product_title }}">
+                            @if ($coverProduct?->product_image)
+                                <img src="/products/{{ $coverProduct->product_image }}" alt="{{ $coverProduct->product_title }}">
                             @endif
                         </div>
 
                         <div class="order-main">
                             <span class="product-category">Order #{{ str_pad($order->id, 5, '0', STR_PAD_LEFT) }}</span>
-                            <h3>{{ $order->product->product_title ?? 'Product unavailable' }}</h3>
-                            <p>Quantity: {{ $quantity }} × ${{ number_format($unitPrice, 2, '.', ',') }}</p>
-                            <div class="order-price">${{ number_format($lineTotal, 2, '.', ',') }}</div>
+
+                            @foreach ($order->lineItems() as $line)
+                                <p>
+                                    <strong>{{ $line['title'] }}</strong>
+                                    · {{ $line['quantity'] }} × ${{ number_format($line['unit_price'], 2, '.', ',') }}
+                                </p>
+                            @endforeach
+
+                            <div class="order-price">${{ number_format($order->total_price, 2, '.', ',') }}</div>
                         </div>
 
                         <div class="order-shipping">

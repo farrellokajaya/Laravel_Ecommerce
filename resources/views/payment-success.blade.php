@@ -51,38 +51,24 @@
             </div>
 
             <div class="payment-success-items">
-                @foreach($orders as $order)
+                @foreach ($lineItems as $line)
                     <div class="payment-success-item">
                         <div>
-                            <strong>
-                                {{ $order->product->product_title
-                                    ?? 'Product unavailable' }}
-                            </strong>
+                            <strong>{{ $line['title'] }}</strong>
 
                             <span>
-                                Quantity {{ $order->quantity }}
-                                ×
-                                ${{ number_format(
-                                    $order->unit_price,
-                                    2,
-                                    '.',
-                                    ','
-                                ) }}
+                                Quantity {{ $line['quantity'] }}
+                                x
+                                ${{ number_format($line['unit_price'], 2, '.', ',') }}
                             </span>
                         </div>
 
                         <strong>
-                            ${{ number_format(
-                                $order->total_price,
-                                2,
-                                '.',
-                                ','
-                            ) }}
+                            ${{ number_format($line['total_price'], 2, '.', ',') }}
                         </strong>
                     </div>
                 @endforeach
             </div>
-
             <div class="payment-success-actions">
                 <a
                     href="{{ route(
