@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
     <meta charset="UTF-8">
-    <title>Invoice #{{ str_pad($data->id, 5, '0', STR_PAD_LEFT) }}</title>
+    <title>Invoice {{ $data->invoice_number ?: str_pad($data->id, 5, '0', STR_PAD_LEFT) }}</title>
     <style>
         * { box-sizing: border-box; }
         body {
@@ -124,20 +124,11 @@
     </style>
 </head>
 <body>
-    @php
-        $quantity = (int) ($data->quantity ?? 1);
-        $unitPrice = (float) (($data->unit_price ?? 0) > 0
-            ? $data->unit_price
-            : ($data->product?->product_prices ?? 0));
-        $lineTotal = (float) (($data->total_price ?? 0) > 0
-            ? $data->total_price
-            : ($unitPrice * $quantity));
-    @endphp
 
     <div class="header">
         <div class="brand"><span>G</span>Giftos</div>
         <div class="invoice-meta">
-            <strong>INVOICE #{{ str_pad($data->id, 5, '0', STR_PAD_LEFT) }}</strong>
+            <strong>INVOICE #{{ $data->invoice_number ?: str_pad($data->id, 5, '0', STR_PAD_LEFT) }}</strong>
             <span class="muted">{{ $data->created_at?->format('F d, Y') }}</span>
         </div>
     </div>
@@ -172,27 +163,29 @@
         <thead>
             <tr>
                 <th>Product</th>
-                <th>Category</th>
                 <th class="right">Unit price</th>
                 <th class="right">Quantity</th>
                 <th class="right">Total</th>
             </tr>
         </thead>
         <tbody>
-            <tr>
-                <td><strong>{{ $data->product?->product_title ?? 'Product unavailable' }}</strong></td>
-                <td>{{ $data->product?->product_category ?? '—' }}</td>
-                <td class="right">${{ number_format($unitPrice, 2, '.', ',') }}</td>
-                <td class="right">{{ $quantity }}</td>
-                <td class="right"><strong>${{ number_format($lineTotal, 2, '.', ',') }}</strong></td>
-            </tr>
+            @foreach ($lineItems as $line)
+                <tr>
+                    <td><strong>{{ $line['title'] }}</strong></td>
+                    <td class="right">${{ number_format($line['unit_price'], 2, '.', ',') }}</td>
+                    <td class="right">{{ $line['quantity'] }}</td>
+                    <td class="right">
+                        <strong>${{ number_format($line['total_price'], 2, '.', ',') }}</strong>
+                    </td>
+                </tr>
+            @endforeach
         </tbody>
     </table>
 
     <table class="total-box">
         <tr>
             <td class="muted">Subtotal</td>
-            <td style="text-align: right;">${{ number_format($lineTotal, 2, '.', ',') }}</td>
+            <td style="text-align: right;">${{ number_format($total, 2, '.', ',') }}</td>
         </tr>
         <tr>
             <td class="muted">Shipping</td>
@@ -200,7 +193,7 @@
         </tr>
         <tr class="grand-total">
             <td>Total</td>
-            <td style="text-align: right;">${{ number_format($lineTotal, 2, '.', ',') }}</td>
+            <td style="text-align: right;">${{ number_format($total, 2, '.', ',') }}</td>
         </tr>
     </table>
 

@@ -12,7 +12,7 @@ class OrderController extends Controller
     {
         $orders = Order::where('user_id', Auth::id())
             ->where('payment_status', 'paid')
-            ->with(['product', 'user'])
+            ->with(['product', 'user', 'items.product'])
             ->latest()
             ->get();
 

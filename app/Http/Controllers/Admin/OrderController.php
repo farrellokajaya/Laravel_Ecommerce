@@ -15,7 +15,7 @@ class OrderController extends Controller
         $status = trim((string) $request->query('status', ''));
         $paymentStatus = trim((string) $request->query('payment_status', ''));
 
-        $orders = Order::with(['user', 'product'])
+        $orders = Order::with(['user', 'product', 'items.product'])
             ->when($search !== '', function ($query) use ($search) {
                 $query->where(function ($orderQuery) use ($search) {
                     $orderQuery
@@ -32,6 +32,12 @@ class OrderController extends Controller
                             $productQuery
                                 ->where('product_title', 'like', '%' . $search . '%')
                                 ->orWhere('product_category', 'like', '%' . $search . '%');
+                        })
+                        ->orWhereHas('items', function ($itemQuery) use ($search) {
+                            $itemQuery->where('product_title', 'like', '%' . $search . '%');
+                        })
+                        ->orWhereHas('items.product', function ($productQuery) use ($search) {
+                            $productQuery->where('product_category', 'like', '%' . $search . '%');
                         });
                 });
             })
@@ -61,10 +67,24 @@ class OrderController extends Controller
 
     public function downloadPdf($id)
     {
-        $data = Order::with(['user', 'product'])->findOrFail($id);
+        $data = Order::with(['user', 'product', 'items'])->findOrFail($id);
+        $orders = collect([$data]);
 
-        $pdf = Pdf::loadView('admin.invoice', compact('data'));
+        if ($data->invoice_number !== null && $data->invoice_number !== '') {
+            $orders = Order::with(['product', 'items'])
+                ->where('user_id', $data->user_id)
+                ->where('invoice_number', $data->invoice_number)
+                ->orderBy('id')
+                ->get();
+        }
 
-        return $pdf->download('giftos-invoice-' . str_pad($data->id, 5, '0', STR_PAD_LEFT) . '.pdf');
+        $lineItems = $orders->flatMap(fn (Order $order) => $order->lineItems());
+        $total = $orders->sum(fn (Order $order) => (float) $order->total_price);
+
+        $pdf = Pdf::loadView('admin.invoice', compact('data', 'lineItems', 'total'));
+
+        return $pdf->download(
+            'giftos-invoice-' . str_pad($data->id, 5, '0', STR_PAD_LEFT) . '.pdf'
+        );
     }
 }

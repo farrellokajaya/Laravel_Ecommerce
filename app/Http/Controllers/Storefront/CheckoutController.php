@@ -7,6 +7,7 @@ use Illuminate\Http\Request;
 use App\Models\ProductCart;
 use App\Models\Product;
 use App\Models\Order;
+use App\Models\OrderItem;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
@@ -115,59 +116,53 @@ class CheckoutController extends Controller
                 $request,
                 $charge,
                 $userId,
-                $invoiceNumber
+                $invoiceNumber,
+                $total
             ) {
+                $order = new Order();
+                $order->receiver_name = $request->receiver_name;
+                $order->receiver_address = $request->receiver_address;
+                $order->receiver_phone = $request->receiver_phone;
+                $order->user_id = $userId;
+                $order->total_price = $total;
+                $order->payment_status = 'paid';
+                $order->status = 'pending';
+                $order->stripe_payment_id = $charge->id;
+                $order->invoice_number = $invoiceNumber;
+                $order->save();
+
                 foreach ($cartProducts as $cartProduct) {
-                    $product = Product::where(
-                        'id',
-                        $cartProduct->product_id
-                    )
+                    $product = Product::whereKey($cartProduct->product_id)
                         ->lockForUpdate()
                         ->first();
 
-                    $quantity = (int) (
-                        $cartProduct->quantity ?? 1
-                    );
+                    $quantity = (int) ($cartProduct->quantity ?? 1);
 
                     if (!$product) {
-                        throw new \Exception(
-                            'Product is no longer available.'
-                        );
+                        throw new \Exception('Product is no longer available.');
                     }
 
                     if ($product->product_quantity < $quantity) {
                         throw new \Exception(
-                            $product->product_title .
-                            ' does not have enough stock.'
+                            $product->product_title . ' does not have enough stock.'
                         );
                     }
 
-                    $unitPrice = $product->product_prices;
-                    $totalPrice = $unitPrice * $quantity;
+                    $unitPrice = $cartProduct->product->product_prices;
 
-                    $order = new Order();
-                    $order->receiver_name = $request->receiver_name;
-                    $order->receiver_address =
-                        $request->receiver_address;
-                    $order->receiver_phone =
-                        $request->receiver_phone;
-                    $order->user_id = $userId;
-                    $order->product_id = $product->id;
-                    $order->quantity = $quantity;
-                    $order->unit_price = $unitPrice;
-                    $order->total_price = $totalPrice;
-                    $order->payment_status = 'paid';
-                    $order->status = 'pending';
-                    $order->stripe_payment_id = $charge->id;
-                    $order->invoice_number = $invoiceNumber;
-                    $order->save();
+                    $item = new OrderItem();
+                    $item->product_id = $product->id;
+                    $item->product_title = $cartProduct->product->product_title;
+                    $item->quantity = $quantity;
+                    $item->unit_price = $unitPrice;
+                    $item->total_price = $unitPrice * $quantity;
+                    $order->items()->save($item);
 
                     $product->product_quantity -= $quantity;
                     $product->save();
                 }
 
-                ProductCart::where('user_id', $userId)
-                    ->delete();
+                ProductCart::where('user_id', $userId)->delete();
             });
 
             return redirect()->route('payment.success', [
@@ -200,7 +195,7 @@ class CheckoutController extends Controller
         )
             ->where('user_id', Auth::id())
             ->where('payment_status', 'paid')
-            ->with(['product', 'user'])
+            ->with(['product', 'user', 'items'])
             ->orderBy('id')
             ->get();
 
@@ -212,8 +207,10 @@ class CheckoutController extends Controller
             return (float) $order->total_price;
         });
 
+        $lineItems = $orders->flatMap(fn (Order $order) => $order->lineItems());
         return view('payment-success', compact(
             'orders',
+            'lineItems',
             'firstOrder',
             'invoiceNumber',
             'total'

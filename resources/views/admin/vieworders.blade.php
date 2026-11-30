@@ -102,13 +102,7 @@
                                 };
                                 $paymentValue = strtolower($order->payment_status ?? 'cod');
                                 $paymentClass = $paymentValue === 'paid' ? 'status-paid' : 'status-neutral';
-                                $quantity = (int) ($order->quantity ?? 1);
-                                $unitPrice = (float) (($order->unit_price ?? 0) > 0
-                                    ? $order->unit_price
-                                    : ($order->product?->product_prices ?? 0));
-                                $lineTotal = (float) (($order->total_price ?? 0) > 0
-                                    ? $order->total_price
-                                    : ($unitPrice * $quantity));
+                                $coverProduct = $order->items->first()?->product ?? $order->product;
                             @endphp
                             <tr>
                                 <td>
@@ -126,17 +120,20 @@
                                 <td>
                                     <div class="product-cell">
                                         <div class="product-thumbnail">
-                                            @if($order->product?->product_image)
-                                                <img src="/products/{{ $order->product->product_image }}" alt="{{ $order->product->product_title }}">
+                                            @if ($coverProduct?->product_image)
+                                                <img src="/products/{{ $coverProduct->product_image }}" alt="{{ $coverProduct->product_title }}">
                                             @else
                                                 <span class="product-thumbnail-placeholder">
                                                     <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="9" cy="10" r="2"/><path d="m4 17 5-4 4 3 3-2 4 3"/></svg>
                                                 </span>
                                             @endif
                                         </div>
+
                                         <div class="product-cell-copy">
-                                            <strong>{{ $order->product?->product_title ?? 'Product unavailable' }}</strong>
-                                            <span>{{ $quantity }} × ${{ number_format($unitPrice, 2, '.', ',') }}</span>
+                                            @foreach ($order->lineItems() as $line)
+                                                <strong>{{ $line['title'] }}</strong>
+                                                <span>{{ $line['quantity'] }} × ${{ number_format($line['unit_price'], 2, '.', ',') }}</span>
+                                            @endforeach
                                         </div>
                                     </div>
                                 </td>
@@ -146,7 +143,7 @@
                                         <span>{{ $order->receiver_phone }}</span>
                                     </div>
                                 </td>
-                                <td><strong>${{ number_format($lineTotal, 2, '.', ',') }}</strong></td>
+                                <td><strong>${{ number_format($order->total_price, 2, '.', ',') }}</strong></td>
                                 <td>
                                     <div class="customer-cell">
                                         <span><span class="status-badge {{ $paymentClass }}">{{ $order->payment_status ?? 'COD' }}</span></span>

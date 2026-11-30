@@ -175,33 +175,20 @@
         </thead>
 
         <tbody>
-            @foreach($orders as $order)
+            @foreach ($lineItems as $line)
                 <tr>
-                    <td>
-                        {{ $order->product->product_title
-                            ?? 'Product unavailable' }}
+                    <td>{{ $line['title'] }}</td>
+
+                    <td class="text-right">
+                        ${{ number_format($line['unit_price'], 2, '.', ',') }}
                     </td>
 
                     <td class="text-right">
-                        ${{ number_format(
-                            $order->unit_price,
-                            2,
-                            '.',
-                            ','
-                        ) }}
+                        {{ $line['quantity'] }}
                     </td>
 
                     <td class="text-right">
-                        {{ $order->quantity }}
-                    </td>
-
-                    <td class="text-right">
-                        ${{ number_format(
-                            $order->total_price,
-                            2,
-                            '.',
-                            ','
-                        ) }}
+                        ${{ number_format($line['total_price'], 2, '.', ',') }}
                     </td>
                 </tr>
             @endforeach

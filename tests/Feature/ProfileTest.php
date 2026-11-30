@@ -1,6 +1,8 @@
 <?php
 
 use App\Models\User;
+use App\Models\OrderItem;
+use App\Models\Product;
 
 test('profile page is displayed', function () {
     $user = User::factory()->create();
@@ -50,21 +52,39 @@ test('email verification status is unchanged when the email address is unchanged
     $this->assertNotNull($user->refresh()->email_verified_at);
 });
 
-test('user can delete their account', function () {
+test('user can delete their account with an order and line item', function () {
     $user = User::factory()->create();
+    $product = Product::create([
+        'product_title' => 'Book',
+        'product_prices' => 10,
+        'product_quantity' => 5,
+    ]);
 
-    $response = $this
-        ->actingAs($user)
-        ->delete('/profile', [
-            'password' => 'password',
-        ]);
+    $order = $user->orders()->create([
+        'receiver_address' => '123 Test Street',
+        'receiver_phone' => '081234567890',
+        'payment_status' => 'paid',
+        'total_price' => 10,
+    ]);
 
-    $response
+    $item = new OrderItem();
+    $item->product_id = $product->id;
+    $item->product_title = 'Book';
+    $item->quantity = 1;
+    $item->unit_price = 10;
+    $item->total_price = 10;
+    $order->items()->save($item);
+
+    $this->actingAs($user)
+        ->delete('/profile', ['password' => 'password'])
         ->assertSessionHasNoErrors()
         ->assertRedirect('/');
 
     $this->assertGuest();
-    $this->assertNull($user->fresh());
+    $this->assertDatabaseMissing('users', ['id' => $user->id]);
+    $this->assertDatabaseMissing('orders', ['id' => $order->id]);
+    $this->assertDatabaseMissing('order_items', ['id' => $item->id]);
+    $this->assertDatabaseHas('products', ['id' => $product->id]);
 });
 
 test('correct password must be provided to delete account', function () {
