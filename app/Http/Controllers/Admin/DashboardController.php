@@ -14,12 +14,12 @@ class DashboardController extends Controller
     {
         $productCount = Product::count();
         $categoryCount = Category::count();
-        $orderCount = Order::count();
-        $pendingOrderCount = Order::whereIn('status', ['pending', 'in progress'])->count();
+        $orderCount = Order::forFulfillment()->count();
+        $pendingOrderCount = Order::forFulfillment()->whereIn('status', ['pending', 'in progress'])->count();
         $lowStockCount = Product::where('product_quantity', '<=', 5)->count();
         $totalRevenue = (float) Order::where('payment_status', 'paid')->sum('total_price');
 
-        $recentOrders = Order::with(['user', 'product', 'items'])
+       $recentOrders = Order::forFulfillment()->with(['user', 'product', 'items'])
             ->latest()
             ->take(6)
             ->get();

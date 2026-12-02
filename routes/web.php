@@ -17,6 +17,8 @@ use App\Http\Controllers\Admin\ProductController as AdminProductController;
 
 use Illuminate\Support\Facades\Route;
 
+use App\Http\Controllers\StripeWebhookController;
+use Illuminate\Foundation\Http\Middleware\ValidateCsrfToken;
 
 /* Public Routes */
 
@@ -25,6 +27,10 @@ Route::get('/',[HomeController::class,'index'])->name('home');
 Route::get('/product_details/{id}',[StorefrontProductController::class,'show'])->name('product_details');
 
 Route::get('/allproducts',[StorefrontProductController::class,'index'])->name('viewallproducts');
+
+Route::post('/webhooks/stripe', StripeWebhookController::class)
+    ->withoutMiddleware(ValidateCsrfToken::class)
+    ->name('webhooks.stripe');
 
 /* Auth User Routes */
 

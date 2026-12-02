@@ -9,7 +9,7 @@
             <div>
                 <span class="eyebrow">Secure checkout</span>
                 <h1>Complete your order</h1>
-                <p>Enter your delivery and card information. Your order is created only after payment succeeds.</p>
+                <p>Enter your delivery and card information. We reserve your items while we verify your payment.</p>
             </div>
         </div>
 
@@ -20,6 +20,7 @@
               data-stripe-publishable-key="{{ config('services.stripe.key') }}"
               id="payment-form">
             @csrf
+            <input type="hidden" name="checkout_attempt_id" value="{{ $checkoutAttemptId }}">
 
             <div class="checkout-layout">
                 <div class="checkout-forms">
