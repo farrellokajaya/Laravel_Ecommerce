@@ -31,9 +31,9 @@ Customers can browse products, manage a cart, complete a Stripe test payment, vi
 - Calculate order totals
 - Collect receiver information
 - Process Stripe test payments
-- Create orders only after successful payment
-- Reduce stock based on purchased quantities
-- Clear the cart after successful payment
+- Create a pending order and reserve stock before requesting payment
+- Finalize payment from a confirmed Stripe result
+- Remove the reserved quantities from the cart after successful payment
 
 ### Orders and Invoices
 
@@ -101,9 +101,11 @@ Add to cart
       ↓
 Enter receiver information
       ↓
+Create a pending order and reserve stock
+      ↓
 Complete Stripe test payment
       ↓
-Create order and reduce stock
+Finalize the order
       ↓
 View order and download invoice
 ```
@@ -264,6 +266,52 @@ CVC: any three digits
 
 Never use live Stripe keys unless the application has been prepared for real transactions.
 
+### Verify local webhook delivery
+
+Sign in to the Stripe CLI and select the sandbox that matches the API
+keys in your local `.env`. With Giftos running, start the listener from
+PowerShell:
+
+```powershell
+npx.cmd --yes @stripe/cli listen --events "charge.succeeded,charge.failed" --forward-to http://127.0.0.1:8000/webhooks/stripe
+```
+
+Set `STRIPE_WEBHOOK_SECRET` in your local `.env` to the signing secret
+printed by the listener. Keep the listener running while you complete
+one checkout using the test card above.
+
+Check that the listener records `charge.succeeded` with HTTP `204` and
+that the invoice appears as paid in **My Orders**.
+
+If Stripe reports a successful charge and the local order stays pending,
+find the original `charge.succeeded` event in Stripe Workbench. Replace
+`evt_YOUR_EVENT_ID` with that event ID and run this in a second terminal:
+
+```powershell
+npx.cmd --yes @stripe/cli events resend evt_YOUR_EVENT_ID
+```
+
+Verify that the same order is paid and that `stripe_payment_id` matches
+the original charge ID.
+
+### Recover a pending checkout
+
+When an order is `pending` and `stripe_request_started_at` is set, keep
+its stock reserved until the payment outcome is verified.
+
+1. In the matching Stripe account and mode, find the charge by its
+   `checkout_attempt_id` metadata. Verify the invoice number, buyer ID,
+   amount, and currency against the order.
+2. In Stripe Workbench, resend the matching `charge.succeeded` or
+   `charge.failed` event to the registered `/webhooks/stripe` endpoint.
+   Reuse the event for the original charge.
+3. Verify the order in Laravel after delivery. A successful charge should
+   set the order to `paid` and store the original charge ID. A confirmed
+   failure should set it to `failed` and restore the reserved stock.
+
+If the matching event is unavailable for resend, keep the order pending
+and flag it for manual review.
+
 ## Quality Checks
 
 Run the automated test suite:
@@ -314,6 +362,8 @@ The deployment uses Stripe test mode and is intended for portfolio demonstration
 - Store credentials in the hosting dashboard
 - Use a production database connection
 - Use Stripe test keys for the portfolio demo
+- Register `/webhooks/stripe` for `charge.succeeded` and `charge.failed` and set `STRIPE_WEBHOOK_SECRET` to that endpoint's signing secret
+- Run `php artisan schedule:run` every minute in the deployed app environment to release expired reservations for which no Stripe request started
 - Run migrations with `php artisan migrate --force`
 - Cache optimized Laravel configuration
 - Confirm `.env`, logs, database dumps, and credentials are not committed

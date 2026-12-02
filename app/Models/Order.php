@@ -6,6 +6,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Builder;
 
 class Order extends Model
 {
@@ -33,7 +34,16 @@ class Order extends Model
             'quantity' => 'integer',
             'unit_price' => 'decimal:2',
             'total_price' => 'decimal:2',
+            'checkout_cart_snapshot' => 'array',
         ];
+    }
+
+        public function scopeForFulfillment(Builder $query): Builder
+    {
+        return $query->where(function (Builder $orders) {
+            $orders->whereNull('checkout_attempt_id')
+                ->orWhere('payment_status', 'paid');
+        });
     }
 
     public function user(): BelongsTo

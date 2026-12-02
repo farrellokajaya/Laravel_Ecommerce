@@ -8,6 +8,9 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Redirect;
 use Illuminate\View\View;
+use App\Models\User;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\ValidationException;
 
 class ProfileController extends Controller
 {
@@ -46,11 +49,26 @@ class ProfileController extends Controller
             'password' => ['required', 'current_password'],
         ]);
 
-        $user = $request->user();
+        $userId = $request->user()->getKey();
+
+        DB::transaction(function () use ($userId): void {
+            $user = User::whereKey($userId)->lockForUpdate()->firstOrFail();
+
+            $hasPendingCheckout = $user->orders()
+                ->whereNotNull('checkout_attempt_id')
+                ->where('payment_status', 'pending')
+                ->exists();
+
+            if ($hasPendingCheckout) {
+                throw ValidationException::withMessages([
+                    'checkout' => 'A checkout is still awaiting payment confirmation. Please try again after it is resolved.',
+                ])->errorBag('userDeletion');
+            }
+
+            $user->delete();
+        }, 3);
 
         Auth::logout();
-
-        $user->delete();
 
         $request->session()->invalidate();
         $request->session()->regenerateToken();

@@ -103,3 +103,31 @@ test('correct password must be provided to delete account', function () {
 
     $this->assertNotNull($user->fresh());
 });
+
+test('account deletion waits for a pending checkout to be resolved', function () {
+    $user = User::factory()->create();
+
+    $order = $user->orders()->make([
+        'receiver_address' => '123 Test Street',
+        'receiver_phone' => '081234567890',
+        'payment_status' => 'pending',
+        'total_price' => 10,
+    ]);
+    $order->checkout_attempt_id = (string) \Illuminate\Support\Str::uuid();
+    $order->reservation_expires_at = now()->addMinutes(30);
+    $order->stripe_request_started_at = now();
+    $order->save();
+
+    $this->actingAs($user)
+        ->from('/profile')
+        ->delete('/profile', ['password' => 'password'])
+        ->assertSessionHasErrorsIn('userDeletion', 'checkout')
+        ->assertRedirect('/profile');
+
+    $this->assertAuthenticatedAs($user);
+    $this->assertDatabaseHas('users', ['id' => $user->id]);
+    $this->assertDatabaseHas('orders', [
+        'id' => $order->id,
+        'payment_status' => 'pending',
+    ]);
+});

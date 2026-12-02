@@ -56,6 +56,7 @@ it('stores one paid order with three line items for one checkout', function () {
     $this->assertDatabaseCount('orders', 1);
 
     $order = Order::sole();
+    $response->assertSessionMissing('cart_message');
     $response->assertRedirect(route('payment.success', [
         'invoiceNumber' => $order->invoice_number,
     ]));

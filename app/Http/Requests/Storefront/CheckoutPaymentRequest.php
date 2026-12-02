@@ -24,6 +24,7 @@ class CheckoutPaymentRequest extends FormRequest
     {
         return [
             'receiver_name' => ['required', 'string', 'max:255'],
+            'checkout_attempt_id' => ['nullable', 'uuid'],
             'receiver_address' => ['required', 'string', 'max:500'],
             'receiver_phone' => ['required', 'string', 'max:20'],
             'stripeToken' => ['required', 'string'],

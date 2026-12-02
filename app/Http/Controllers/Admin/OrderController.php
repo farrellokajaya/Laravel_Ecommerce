@@ -15,7 +15,7 @@ class OrderController extends Controller
         $status = trim((string) $request->query('status', ''));
         $paymentStatus = trim((string) $request->query('payment_status', ''));
 
-        $orders = Order::with(['user', 'product', 'items.product'])
+       $orders = Order::forFulfillment()->with(['user', 'product', 'items.product'])
             ->when($search !== '', function ($query) use ($search) {
                 $query->where(function ($orderQuery) use ($search) {
                     $orderQuery
@@ -56,7 +56,7 @@ class OrderController extends Controller
             'status' => 'required|string|in:pending,in progress,delivered,canceled',
         ]);
 
-        $order = Order::findOrFail($id);
+        $order = Order::forFulfillment()->findOrFail($id);
         $order->status = $request->status;
         $order->save();
 
@@ -67,11 +67,11 @@ class OrderController extends Controller
 
     public function downloadPdf($id)
     {
-        $data = Order::with(['user', 'product', 'items'])->findOrFail($id);
+        $data = Order::forFulfillment()->with(['user', 'product', 'items'])->findOrFail($id);
         $orders = collect([$data]);
 
         if ($data->invoice_number !== null && $data->invoice_number !== '') {
-            $orders = Order::with(['product', 'items'])
+            $orders = Order::forFulfillment()->with(['product', 'items'])
                 ->where('user_id', $data->user_id)
                 ->where('invoice_number', $data->invoice_number)
                 ->orderBy('id')
