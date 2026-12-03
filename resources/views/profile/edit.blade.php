@@ -92,7 +92,7 @@
 
             <section class="profile-card full danger-zone">
                 <h2>Delete account</h2>
-                <p>Permanently remove your account and all related data. This action cannot be undone.</p>
+                <p>Your account will be permanently deleted. We keep paid order records for sales history and remove the recipient name, address, and phone number from those records.</p>
                 <button class="button button-danger" type="button" onclick="document.getElementById('deleteAccountDialog').showModal()">Delete account</button>
             </section>
         </div>
@@ -108,7 +108,9 @@
         <div class="form-group">
             <label for="delete_password">Password</label>
             <input class="form-control" id="delete_password" name="password" type="password" placeholder="Your password">
-            @foreach($errors->userDeletion->get('password') as $message)<p class="form-error">{{ $message }}</p>@endforeach
+            @foreach ($errors->userDeletion->all() as $message)
+                <p class="form-error">{{ $message }}</p>
+            @endforeach
         </div>
         <div class="dialog-actions">
             <button class="button button-light" type="button" onclick="document.getElementById('deleteAccountDialog').close()">Cancel</button>
