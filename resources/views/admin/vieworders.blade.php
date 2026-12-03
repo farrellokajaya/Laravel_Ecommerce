@@ -155,6 +155,7 @@
                                 <td>
                                     <div class="customer-cell" style="gap: 8px;">
                                         <span><span class="status-badge {{ $statusClass }}">{{ $order->status ?? 'pending' }}</span></span>
+                                         @if ($order->user_id !== null)
                                         <form
                                             class="order-status-form"
                                             action="{{ route('admin.change_status', $order->id) }}"
@@ -173,6 +174,7 @@
                                             </select>
                                             <button type="submit" class="admin-button admin-button-primary admin-button-small">Save</button>
                                         </form>
+                                        @endif
                                     </div>
                                 </td>
                                 <td class="actions-cell">

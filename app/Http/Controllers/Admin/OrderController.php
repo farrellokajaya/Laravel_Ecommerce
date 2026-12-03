@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use Illuminate\Http\Request;
 use App\Models\Order;
 use Barryvdh\DomPDF\Facade\Pdf;
+use Illuminate\Support\Facades\DB;
 
 class OrderController extends Controller
 {
@@ -56,9 +57,15 @@ class OrderController extends Controller
             'status' => 'required|string|in:pending,in progress,delivered,canceled',
         ]);
 
-        $order = Order::forFulfillment()->findOrFail($id);
-        $order->status = $request->status;
-        $order->save();
+        DB::transaction(function () use ($id, $request): void {
+            $order = Order::forFulfillment()
+                ->whereNotNull('user_id')
+                ->lockForUpdate()
+                ->findOrFail($id);
+
+            $order->status = $request->status;
+            $order->save();
+        }, 3);
 
         return redirect()
             ->back()
@@ -70,7 +77,11 @@ class OrderController extends Controller
         $data = Order::forFulfillment()->with(['user', 'product', 'items'])->findOrFail($id);
         $orders = collect([$data]);
 
-        if ($data->invoice_number !== null && $data->invoice_number !== '') {
+        if (
+            $data->user_id !== null
+            && $data->invoice_number !== null
+            && $data->invoice_number !== ''
+        ) {
             $orders = Order::forFulfillment()->with(['product', 'items'])
                 ->where('user_id', $data->user_id)
                 ->where('invoice_number', $data->invoice_number)
