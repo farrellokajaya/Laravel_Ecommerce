@@ -84,6 +84,13 @@ it('stores one paid order with three line items for one checkout', function () {
         ->assertSeeText('Bag')
         ->assertSeeText('$55.00');
 
+    $bookId = $order->items()->where('product_title', 'Book')->sole()->product_id;
+    Product::findOrFail($bookId)->update(['product_title' => 'Hardcover Journal']);
+
+    $this->assertDatabaseHas('products', [
+        'id' => $bookId,
+        'product_title' => 'Hardcover Journal',
+    ]);
     $invoiceViews = [];
 
     foreach (['invoices.user', 'admin.invoice'] as $viewName) {
@@ -150,7 +157,6 @@ it('stores one paid order with three line items for one checkout', function () {
         ->assertSeeText('Pen')
         ->assertSeeText('Bag');
 
-    $bookId = $order->items()->where('product_title', 'Book')->sole()->product_id;
     $productsUrl = route('admin.viewproduct');
 
     $this->actingAs($admin)
