@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
+use App\Http\Requests\Admin\UpdateOrderStatusRequest;
 use Illuminate\Http\Request;
 use App\Models\Order;
 use Barryvdh\DomPDF\Facade\Pdf;
@@ -51,19 +52,17 @@ class OrderController extends Controller
         return view('admin.vieworders', compact('orders'));
     }
 
-    public function updateStatus(Request $request, $id)
+    public function updateStatus(UpdateOrderStatusRequest $request, $id)
     {
-        $request->validate([
-            'status' => 'required|string|in:pending,in progress,delivered,canceled',
-        ]);
+        $status = $request->validated('status');
 
-        DB::transaction(function () use ($id, $request): void {
+        DB::transaction(function () use ($id, $status): void {
             $order = Order::forFulfillment()
                 ->whereNotNull('user_id')
                 ->lockForUpdate()
                 ->findOrFail($id);
 
-            $order->status = $request->status;
+            $order->status = $status;
             $order->save();
         }, 3);
 
