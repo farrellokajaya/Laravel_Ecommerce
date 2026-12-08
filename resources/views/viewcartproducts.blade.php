@@ -43,10 +43,50 @@
                                     <span class="product-category">{{ $product->product_category ?: 'Product' }}</span>
                                     <h3><a href="{{ route('product_details', $product->id) }}">{{ $product->product_title }}</a></h3>
                                     <p>Available stock: {{ $product->product_quantity }}</p>
+                                    @php
+                                        $quantityError = $errors->getBag('cartQuantity' . $cartProduct->id)->first('quantity');
+                                    @endphp
+
                                     <div class="cart-item-meta">
                                         <span>Unit price<strong>${{ number_format($product->product_prices, 2, '.', ',') }}</strong></span>
-                                        <span>Quantity<strong>{{ $quantity }}</strong></span>
+                                        @if($product->product_quantity < 1)
+                                            <span>Quantity<strong>{{ $quantity }}</strong></span>
+                                        @endif
                                     </div>
+
+                                    @if($product->product_quantity > 0)
+                                        <form class="cart-quantity-form" action="{{ route('cart.quantity.update', $cartProduct->id) }}" method="POST">
+                                            @csrf
+                                            @method('PATCH')
+
+                                            <div class="form-group">
+                                                <label for="cart-quantity-{{ $cartProduct->id }}">Quantity</label>
+                                                <input
+                                                    class="form-control"
+                                                    id="cart-quantity-{{ $cartProduct->id }}"
+                                                    type="number"
+                                                    name="quantity"
+                                                    value="{{ $quantity }}"
+                                                    min="1"
+                                                    max="{{ $product->product_quantity }}"
+                                                    step="1"
+                                                    required
+                                                    @if($quantityError)
+                                                        aria-invalid="true"
+                                                        aria-describedby="cart-quantity-error-{{ $cartProduct->id }}"
+                                                    @endif
+                                                >
+                                            </div>
+
+                                            <button class="button button-light button-small" type="submit">Update</button>
+                                        </form>
+                                    @endif
+
+                                    @if($quantityError)
+                                        <div class="form-error" id="cart-quantity-error-{{ $cartProduct->id }}">
+                                            {{ $quantityError }}
+                                        </div>
+                                    @endif
                                 </div>
                                 <div class="cart-item-end">
                                     <span class="cart-subtotal">${{ number_format($subtotal, 2, '.', ',') }}</span>

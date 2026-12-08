@@ -189,6 +189,19 @@ svg { fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round
 .cart-product-info p { margin: 0; color: var(--muted); font-size: .85rem; }
 .cart-item-meta { display: flex; gap: 22px; margin-top: 13px; font-size: .84rem; }
 .cart-item-meta strong { display: block; margin-top: 2px; color: var(--ink); }
+.cart-quantity-form {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: end;
+    gap: 8px;
+    margin-top: 12px;
+}
+
+.cart-quantity-form .form-control {
+    width: 5rem;
+    min-height: 38px;
+    padding: 6px 9px;
+}
 .cart-item-end { display: flex; flex-direction: column; align-items: end; gap: 15px; }
 .cart-subtotal { font-weight: 850; }
 .remove-button { display: inline-flex; align-items: center; gap: 6px; padding: 0; color: var(--danger); background: transparent; border: 0; font-size: .8rem; font-weight: 750; }
