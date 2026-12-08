@@ -62,6 +62,10 @@ Route::middleware(['auth', 'verified'])->group(function () {
 
     Route::get('/invoice/{invoiceNumber}/download', [InvoiceController::class,'download'])
         ->name('invoice.download');
+
+    Route::patch('/cartproduct/{id}', [CartController::class, 'update'])
+        ->whereNumber('id')
+        ->name('cart.quantity.update');
 });
 
 /* Profile Routes */

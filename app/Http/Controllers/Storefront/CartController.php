@@ -7,6 +7,7 @@ use Illuminate\Http\Request;
 use App\Models\Product;
 use App\Models\ProductCart;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\DB;
 
 class CartController extends Controller
 {
@@ -59,6 +60,39 @@ class CartController extends Controller
             ->get();
 
         return view('viewcartproducts', compact('cart'));
+    }
+
+    public function update(Request $request, $id)
+    {
+        DB::transaction(function () use ($request, $id) {
+            $cartProduct = ProductCart::where('user_id', Auth::id())
+                ->lockForUpdate()
+                ->findOrFail($id);
+
+            $product = $cartProduct->product()
+                ->lockForUpdate()
+                ->firstOrFail();
+
+            $validated = $request->validateWithBag(
+                'cartQuantity' . $cartProduct->id,
+                [
+                    'quantity' => [
+                        'bail',
+                        'required',
+                        'integer',
+                        'min:1',
+                        'max:' . $product->product_quantity,
+                    ],
+                ],
+                ['quantity.max' => 'Only :max units are available.']
+            );
+
+            $cartProduct->update(['quantity' => $validated['quantity']]);
+        }, 3);
+
+        return redirect()
+            ->back()
+            ->with('cart_message', 'Product quantity updated in your cart.');
     }
 
     public function destroy($id)
