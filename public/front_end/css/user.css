@@ -562,3 +562,134 @@ dialog.store-dialog::backdrop { background: rgba(17,17,17,.45); backdrop-filter:
         width: 100%;
     }
 }
+
+/* Homepage product rail */
+.product-rail-hero {
+    padding: clamp(32px, 5vw, 64px) 0;
+    color: #fff;
+    background: #171923;
+}
+
+.product-rail-heading p {
+    color: #cbd5e1;
+}
+
+.product-rail-heading .button {
+    color: var(--ink);
+    background: var(--surface);
+}
+
+.product-rail-heading .button:hover {
+    background: var(--line);
+}
+
+.product-rail {
+    display: flex;
+    justify-content: center;
+    gap: clamp(12px, 2vw, 24px);
+    padding: 16px 10px 20px;
+    background: linear-gradient(#9ca3af, #4b5563) center 16px / 100% 6px no-repeat;
+}
+
+.product-rail .product-rail-item {
+    --rail-angle: -22deg;
+    flex: 0 1 208px;
+    padding-top: 26px;
+    border: 0;
+    border-radius: 0;
+    background: transparent;
+    overflow: visible;
+    perspective: 760px;
+    transform: none;
+    box-shadow: none;
+    transition: none;
+}
+
+.product-rail .product-rail-item.is-active ~ .product-rail-item {
+    --rail-angle: 22deg;
+}
+
+.product-rail .product-rail-item::before {
+    content: "";
+    position: absolute;
+    inset: 0 auto auto 50%;
+    width: 14px;
+    height: 28px;
+    border: 2px solid #cbd5e1;
+    border-bottom: 0;
+    border-radius: 9px 9px 0 0;
+    transform: translateX(-50%);
+}
+
+.product-rail .product-rail-link {
+    display: block;
+    height: 100%;
+    overflow: hidden;
+    color: var(--ink);
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    transform: var(--rail-transform, rotateY(var(--rail-angle)));
+    transition: transform .25s ease;
+}
+
+.product-rail .product-title {
+    overflow-wrap: anywhere;
+}
+
+.product-rail .product-rail-item:hover .product-image-link img {
+    transform: none;
+}
+
+.product-rail:not(:focus-within) .product-rail-item.is-active,
+.product-rail .product-rail-item:focus-within {
+    --rail-transform: translateZ(32px);
+}
+
+.product-rail-link:focus-visible,
+.product-rail-heading .button:focus-visible {
+    outline: 3px solid #c4b5fd;
+    outline-offset: 3px;
+}
+
+@media (hover: hover) {
+    .product-rail:has(.product-rail-item:hover)
+    .product-rail-item.is-active:not(:hover, :focus-within) {
+        --rail-transform: rotateY(var(--rail-angle));
+    }
+
+    .product-rail .product-rail-item:hover {
+        --rail-transform: translateZ(32px);
+    }
+}
+
+@media (max-width: 760px) {
+    .product-rail {
+        justify-content: flex-start;
+        overflow-x: auto;
+        scroll-snap-type: x proximity;
+        scroll-padding-inline: 10px;
+    }
+
+    .product-rail .product-rail-item {
+        flex: 0 0 clamp(160px, 58vw, 220px);
+        scroll-snap-align: start;
+    }
+
+    .product-rail .product-rail-link {
+        transform: none;
+        transition: none;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .product-rail {
+        scroll-snap-type: none;
+    }
+
+    .product-rail .product-rail-link,
+    .product-rail-heading .button {
+        transform: none;
+        transition: none;
+    }
+}

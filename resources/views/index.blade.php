@@ -3,6 +3,52 @@
 @section('title', 'Giftos — Modern Shopping')
 
 @section('content')
+@php
+    $railProducts = $products
+        ->filter(fn ($product) => filled($product->product_image))
+        ->take(5)
+        ->values();
+
+    $activeRailIndex = intdiv($railProducts->count(), 2);
+@endphp
+
+@if($railProducts->isNotEmpty())
+    <section class="hero product-rail-hero" aria-labelledby="product-rail-title">
+        <div class="container">
+            <div class="section-heading product-rail-heading">
+                <div>
+                    <h1 id="product-rail-title">Everyday favorites</h1>
+                    <p>Explore the latest arrivals in Giftos.</p>
+                </div>
+
+                <a class="button button-dark" href="{{ route('viewallproducts') }}">
+                    Shop the collection
+                </a>
+            </div>
+
+            <div class="product-grid product-rail">
+                @foreach($railProducts as $product)
+                    <article @class([
+                        'product-card',
+                        'product-rail-item',
+                        'is-active' => $loop->index === $activeRailIndex,
+                    ])>
+                        <a class="product-rail-link" href="{{ route('product_details', $product->id) }}">
+                            <div class="product-image-link">
+                                <img src="{{ asset('products/' . $product->product_image) }}" alt="">
+                            </div>
+
+                            <div class="product-card-body">
+                                <h2 class="product-title">{{ $product->product_title }}</h2>
+                                <span class="product-price">${{ number_format($product->product_prices, 2, '.', ',') }}</span>
+                            </div>
+                        </a>
+                    </article>
+                @endforeach
+            </div>
+        </div>
+    </section>
+@else
 <section class="hero">
     <div class="container">
         <div class="hero-card">
@@ -25,7 +71,7 @@
         </div>
     </div>
 </section>
-
+@endif
 @if(($categories ?? collect())->isNotEmpty())
 <section class="page-section" id="categories">
     <div class="container">
